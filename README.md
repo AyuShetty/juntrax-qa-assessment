@@ -1,86 +1,146 @@
 # Juntrax Tasks QA Assessment
 
-QA automation and manual test assets for the Juntrax PSA task workspace.
+A Juntrax PSA task workspace and its companion quality-engineering assessment. The repository includes browser and API automation, manual test cases, documented testbed defects, a performance smoke script, and a GitHub Actions pipeline.
 
-- **Live application:** <https://tasks.ayushetty.me>
-- **Demo account:** `demo@ayushetty.me` / `Demo@1234`
-- **Automation:** Playwright Test, TypeScript, Chromium, and Firefox
-- **Known testbed defects:** BUG-001 through BUG-004 are intentionally preserved
+| | |
+|---|---|
+| **Live workspace** | [tasks.ayushetty.me](https://tasks.ayushetty.me) |
+| **QA showcase** | [tasks.ayushetty.me/qa-report](https://tasks.ayushetty.me/qa-report) |
+| **Source repository** | [AyuShetty/juntrax-qa-assessment](https://github.com/AyuShetty/juntrax-qa-assessment) |
+| **Demo account** | `demo@ayushetty.me` / `Demo@1234` |
+| **Stack** | Next.js 16 · React 19 · TypeScript · Tailwind CSS |
+| **Test browsers** | Chromium and Firefox |
 
-## Project Summary
+> **Assessment note:** BUG-001 through BUG-004 are intentional testbed defects, not desired production behavior. They are documented and must remain reproducible while this assessment is in use. See [Bug Reports](docs/3_Bug_Reports.md) for reproduction steps and evidence.
 
-This assessment combines UI and API automation with manual cases, defect reports, an importable Postman collection, a k6 performance smoke script, and GitHub Actions CI. Playwright page objects centralize the existing `data-testid` contract, while a single worker and reset flow limit cross-test state collisions.
+## Project overview
 
-The main operational challenge is the app's in-memory user and task store. Local CI runs a single production server process to keep state deterministic. Signed session tokens can be verified across Vercel invocations, but task mutations and newly registered users are still instance-local. The three automated known defects use expected-failure assertions; the mobile overlap remains a manual responsive check.
+The workspace demonstrates a small project-delivery flow: sign in, create and organize deliverables, update completion, filter the task list, and review live progress indicators. The QA materials exercise those user journeys through Playwright, API requests, manual scenarios, and a modest k6 load profile.
 
-## Repository tree
+The automation uses TypeScript page objects and the application’s existing `data-testid` selectors. Playwright runs serially against one local production server to reduce interference in shared in-memory test data. The four known issues are represented in the suite: BUG-001, BUG-002, and BUG-003 use expected-failure assertions, while BUG-004 is a documented responsive visual check.
 
-```text
-.
-├── .github/workflows/qa-pipeline.yml
-├── app/
-│   ├── api/
-│   ├── dashboard/
-│   ├── login/
-│   ├── qa-report/
-│   └── register/
-├── components/
-├── docs/
-│   ├── 1_Test_Plan.md
-│   ├── 2_Manual_Test_Cases.csv
-│   ├── 3_Bug_Reports.md
-│   ├── 4_Automation_Strategy.md
-│   ├── Juntrax_Tasks_API.postman_collection.json
-│   └── screenshots/
-├── public/screenshots/
-├── performance/load-test.js
-├── tests/
-│   ├── api/tasks-api.spec.ts
-│   ├── e2e/
-│   └── pages/
-└── playwright.config.ts
-```
+### QA assets
 
-## Local setup
+- [QA Showcase & Bug Reports](https://tasks.ayushetty.me/qa-report): overview, interactive reproduction notes, and enlarged screenshot evidence.
+- [Test Plan](docs/1_Test_Plan.md): scope, methods, environments, entry/exit criteria, and risks.
+- [Manual Test Cases](docs/2_Manual_Test_Cases.csv): 26 scenarios in CSV format.
+- [Bug Reports](docs/3_Bug_Reports.md): severity, reproduction steps, expected/actual results, and evidence.
+- [Automation Strategy](docs/4_Automation_Strategy.md): tooling, page objects, data isolation, and performance approach.
+- [Postman Collection](docs/Juntrax_Tasks_API.postman_collection.json): API request collection in Postman v2.1 format.
+- [Screenshot evidence](docs/screenshots/): local copies of the four defect reproductions; publicly served copies are in [`public/screenshots/`](public/screenshots/).
 
-Requirements: Node.js 22 and pnpm.
+## Features and routes
+
+| Route | Purpose |
+|---|---|
+| `/` | Juntrax PSA landing page and workspace navigation |
+| `/login` | Demo and account sign-in |
+| `/register` | Account registration |
+| `/dashboard` | Protected task workspace and progress metrics |
+| `/qa-report` | QA showcase and intentional defect reports |
+| `/api/auth/login` | Sign in and issue a session token |
+| `/api/auth/register` | Register an account |
+| `/api/auth/logout` | Clear the browser session cookie |
+| `/api/tasks` | List tasks and create a task |
+| `/api/tasks/[id]` | Update or delete a task |
+| `/api/test/reset` | Restore baseline demo data for testing |
+
+The task API supports text search, status and priority filters, completion updates, and CRUD operations. For the exact behavior—including intentionally defective behavior—refer to the test plan and bug reports.
+
+## Local development
+
+### Requirements
+
+- Node.js 22
+- pnpm 12
+
+### Install and run
 
 ```bash
 pnpm install
 pnpm exec playwright install chromium firefox
-pnpm run build
+pnpm dev
 ```
 
-## Run tests
+The development server is available at [http://localhost:3000](http://localhost:3000). Use the demo account shown above to open the workspace.
+
+### Session signing secret
+
+Production session tokens are signed using `AUTH_SECRET`. For local development, the app has a non-production fallback; if you want to configure a local secret explicitly, create an ignored `.env.local` file and add:
+
+```dotenv
+AUTH_SECRET=your-local-random-secret
+```
+
+Generate a fresh local value with `openssl rand -hex 32`. Environment files matching `.env*` are ignored by Git. Never commit or publish a real secret.
+
+## Playwright tests
 
 ```bash
-# Builds and starts the app locally, then runs Chromium and Firefox
+# Build and start one local production server, then run Chromium and Firefox
 pnpm run test:e2e
 
-# API-only checks
+# Run API checks only
 pnpm run test:api
 
-# Open the most recent HTML report
+# Open the latest HTML report
 pnpm run test:report
 ```
 
-By default, Playwright starts one local production server using `pnpm run build && pnpm run start`. To target an already-running environment:
+The Playwright configuration uses one worker, disables full parallelism, captures traces on the first retry, and saves screenshots for failures. The local test server receives a test-only signing secret unless `AUTH_SECRET` is already set in the environment.
+
+To run tests against an already-running deployment, set `BASE_URL`. The web server is not started when this variable is present:
 
 ```bash
 BASE_URL=https://tasks.ayushetty.me pnpm run test:e2e
 BASE_URL=https://tasks.ayushetty.me pnpm run test:api
 ```
 
-Set `BASE_URL` only when intentionally testing an external deployment. Stateful tests may be nondeterministic on Vercel because application data is stored in memory.
+Live tests can mutate shared demo data. Run them only against an environment where that is acceptable.
 
-## Deployment configuration
+## Performance smoke test
 
-Set a high-entropy `AUTH_SECRET` environment variable in every Vercel environment before deploying. It signs the seven-day session tokens, allowing API routes on separate serverless instances to verify the same login. Production deliberately fails session creation when this secret is missing; the local development fallback and Playwright's test-only key must never be used as production secrets. Logout clears the browser cookie; stateless tokens cannot be centrally revoked before expiry without shared persistent storage.
+Install [k6](https://k6.io/docs/get-started/installation/) separately, then run:
 
-The demo account and five baseline tasks are initialized on each cold start. Session verification is stateless, but users created through registration and task mutations still live in instance-local memory and are not durable or shared between Vercel instances. Use a persistent shared database before relying on those operations for production data.
+```bash
+BASE_URL=https://tasks.ayushetty.me k6 run performance/load-test.js
+```
 
-## Bonus tools
+The script ramps up to 20 virtual users against `GET /api/tasks`, with thresholds for 95th-percentile latency below 500 ms and HTTP request failures below 1%. It is a small smoke profile, not a capacity or production load certification.
 
-- Import [`docs/Juntrax_Tasks_API.postman_collection.json`](docs/Juntrax_Tasks_API.postman_collection.json) into Postman.
-- Run the k6 profile with `BASE_URL=https://tasks.ayushetty.me k6 run performance/load-test.js`.
-- Read the [test plan](docs/1_Test_Plan.md), [manual test cases](docs/2_Manual_Test_Cases.csv), [bug reports](docs/3_Bug_Reports.md), and [automation strategy](docs/4_Automation_Strategy.md).
+## CI pipeline
+
+[`.github/workflows/qa-pipeline.yml`](.github/workflows/qa-pipeline.yml) runs on pushes and pull requests targeting `main` or `master`. It installs Node.js 22, pnpm and the Chromium/Firefox dependencies, executes Playwright, and uploads the HTML report as a workflow artifact.
+
+## Deployment and operational limitations
+
+Before deploying to Vercel, configure a high-entropy `AUTH_SECRET` in the project’s Environment Variables for every environment that serves the application. Use the same value across instances in that environment, then redeploy. Production login cannot issue a token if this value is missing. Do not put the secret in source code, README content, or a committed environment file.
+
+The demo account and its five baseline tasks are seeded on cold starts. Signed session tokens can be verified across separate Vercel invocations when instances share the same secret. However, newly registered users and task mutations are stored in process memory; they are not durable and may not be visible to another serverless instance. Logout clears the browser cookie, but a stateless token cannot be centrally revoked before its expiry. Use a shared persistent database and a revocation strategy before relying on this implementation for real multi-user production data.
+
+## Repository map
+
+```text
+.
+├── .github/workflows/qa-pipeline.yml
+├── app/
+│   ├── api/                 # Auth, task CRUD, and QA reset endpoints
+│   ├── dashboard/
+│   ├── login/
+│   ├── qa-report/
+│   └── register/
+├── components/juntrax-app.tsx
+├── docs/                    # Test plan, manual cases, reports, collection, evidence
+├── lib/store.ts             # Demo seed data, in-memory store, signed sessions
+├── performance/load-test.js
+├── public/screenshots/      # Public QA evidence
+├── tests/
+│   ├── api/
+│   ├── e2e/
+│   └── pages/               # Playwright page objects
+└── playwright.config.ts
+```
+
+## License and use
+
+This repository is a QA assessment project. The demo credentials and reset endpoint are for the assessment environment only; do not reuse them for production accounts or sensitive data.

@@ -13,6 +13,24 @@ async function loginForToken(request: APIRequestContext) {
   return result.token
 }
 
+test('BUG-001: unauthenticated GET /api/tasks should return 401', async ({
+  playwright,
+}) => {
+  test.fail(true, 'BUG-001 intentionally permits anonymous task-list access')
+  const anonymous = await playwright.request.newContext({ baseURL })
+
+  try {
+    await test.step('Request the cold-start task list without any credentials', async () => {
+      const response = await anonymous.get('/api/tasks')
+      const result = (await response.json()) as { tasks: { id: string }[] }
+      expect(result.tasks).toHaveLength(5)
+      expect(response.status()).toBe(401)
+    })
+  } finally {
+    await anonymous.dispose()
+  }
+})
+
 test('unauthenticated POST /api/tasks returns 401', async ({ playwright }) => {
   const anonymous = await playwright.request.newContext({ baseURL })
 
@@ -22,6 +40,12 @@ test('unauthenticated POST /api/tasks returns 401', async ({ playwright }) => {
         data: { title: 'Unauthorized task', module: 'PSA Core', priority: 'Low' },
       })
       expect(response.status()).toBe(401)
+
+      const invalidToken = await anonymous.post('/api/tasks', {
+        headers: { Authorization: 'Bearer invalid-token' },
+        data: { title: 'Invalid token task', module: 'PSA Core', priority: 'Low' },
+      })
+      expect(invalidToken.status()).toBe(401)
     })
   } finally {
     await anonymous.dispose()
@@ -36,8 +60,16 @@ test('authenticated task API supports create, update, and delete lifecycle', asy
   try {
     const token = await loginForToken(api)
     const headers = { Authorization: `Bearer ${token}` }
+    await api.clearCookies()
 
-    await test.step('Reset the authenticated demo account data', async () => {
+    await test.step('Reject a modified signature without relying on cookies', async () => {
+      const response = await api.post('/api/test/reset', {
+        headers: { Authorization: `Bearer ${token}x` },
+      })
+      expect(response.status()).toBe(401)
+    })
+
+    await test.step('Reset the authenticated demo account data using the signed Bearer token', async () => {
       const response = await api.post('/api/test/reset', { headers })
       expect(response.status()).toBe(200)
     })
@@ -71,31 +103,5 @@ test('authenticated task API supports create, update, and delete lifecycle', asy
     })
   } finally {
     await api.dispose()
-  }
-})
-
-test('BUG-001: unauthenticated GET /api/tasks should return 401', async ({
-  playwright,
-}) => {
-  test.fail(true, 'BUG-001 intentionally permits anonymous task-list access')
-  const setup = await playwright.request.newContext({ baseURL })
-  const anonymous = await playwright.request.newContext({ baseURL })
-
-  try {
-    await test.step('Ensure default tasks exist using an authenticated reset', async () => {
-      const token = await loginForToken(setup)
-      const reset = await setup.post('/api/test/reset', {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-      expect(reset.status()).toBe(200)
-    })
-
-    await test.step('Request the task list without any credentials', async () => {
-      const response = await anonymous.get('/api/tasks')
-      expect(response.status()).toBe(401)
-    })
-  } finally {
-    await setup.dispose()
-    await anonymous.dispose()
   }
 })

@@ -11,7 +11,7 @@ QA automation and manual test assets for the Juntrax PSA task workspace.
 
 This assessment combines UI and API automation with manual cases, defect reports, an importable Postman collection, a k6 performance smoke script, and GitHub Actions CI. Playwright page objects centralize the existing `data-testid` contract, while a single worker and reset flow limit cross-test state collisions.
 
-The main operational challenge is the app's in-memory authentication and task store. Local CI runs a single production server process to keep state deterministic. Vercel serverless invocations may not share that memory, so live stateful tests can be nondeterministic. The three automated known defects use expected-failure assertions; the mobile overlap remains a manual responsive check.
+The main operational challenge is the app's in-memory user and task store. Local CI runs a single production server process to keep state deterministic. Signed session tokens can be verified across Vercel invocations, but task mutations and newly registered users are still instance-local. The three automated known defects use expected-failure assertions; the mobile overlap remains a manual responsive check.
 
 ## Repository tree
 
@@ -22,6 +22,7 @@ The main operational challenge is the app's in-memory authentication and task st
 │   ├── api/
 │   ├── dashboard/
 │   ├── login/
+│   ├── qa-report/
 │   └── register/
 ├── components/
 ├── docs/
@@ -31,6 +32,7 @@ The main operational challenge is the app's in-memory authentication and task st
 │   ├── 4_Automation_Strategy.md
 │   ├── Juntrax_Tasks_API.postman_collection.json
 │   └── screenshots/
+├── public/screenshots/
 ├── performance/load-test.js
 ├── tests/
 │   ├── api/tasks-api.spec.ts
@@ -69,7 +71,13 @@ BASE_URL=https://tasks.ayushetty.me pnpm run test:e2e
 BASE_URL=https://tasks.ayushetty.me pnpm run test:api
 ```
 
-Set `BASE_URL` only when intentionally testing an external deployment. Stateful tests may be nondeterministic on Vercel because application data and sessions are stored in memory.
+Set `BASE_URL` only when intentionally testing an external deployment. Stateful tests may be nondeterministic on Vercel because application data is stored in memory.
+
+## Deployment configuration
+
+Set a high-entropy `AUTH_SECRET` environment variable in every Vercel environment before deploying. It signs the seven-day session tokens, allowing API routes on separate serverless instances to verify the same login. Production deliberately fails session creation when this secret is missing; the local development fallback and Playwright's test-only key must never be used as production secrets. Logout clears the browser cookie; stateless tokens cannot be centrally revoked before expiry without shared persistent storage.
+
+The demo account and five baseline tasks are initialized on each cold start. Session verification is stateless, but users created through registration and task mutations still live in instance-local memory and are not durable or shared between Vercel instances. Use a persistent shared database before relying on those operations for production data.
 
 ## Bonus tools
 

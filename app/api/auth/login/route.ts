@@ -7,7 +7,7 @@ export async function POST(request: NextRequest) {
   if (typeof body.email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email) || body.email.length > 254 || typeof body.password !== 'string' || !body.password || body.password.length > 1024) return NextResponse.json({ error: 'Enter a valid email and password.' }, { status: 400 })
   const user = findUser(body.email)
   if (!user || !verifyPassword(user, body.password)) return NextResponse.json({ error: 'Email or password is incorrect.' }, { status: 401 })
-  const token = createSession(user.id)
+  const token = createSession(user)
   const response = NextResponse.json({ user: publicUser(user), token })
   response.cookies.set('juntrax_session', token, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 7 })
   return response

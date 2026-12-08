@@ -27,6 +27,7 @@ test('demo account can log in and log out', async ({ page }) => {
     await loginPage.goto()
     await loginPage.loginWithDemoAccount()
     await expect(dashboard.totalCount).toHaveText('5')
+    await expect(page.getByRole('link', { name: 'QA Showcase & Bug Reports' })).toBeVisible()
   })
 
   await test.step('Log out and return to the login page', async () => {

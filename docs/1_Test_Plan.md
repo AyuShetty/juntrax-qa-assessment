@@ -62,6 +62,7 @@
 | Demo user | `demo@ayushetty.me` / `Demo@1234` |
 | Reset endpoint | `POST /api/test/reset` with a valid session or Bearer token |
 | Test state | In-memory store; CI uses one local Next.js server process |
+| Production auth | High-entropy `AUTH_SECRET` configured in each Vercel environment |
 | Evidence directory | `docs/screenshots/` |
 
 ## Entry criteria
@@ -71,6 +72,7 @@
 - Local test execution has Chromium and Firefox installed.
 - The target URL is reachable when `BASE_URL` is provided.
 - In-memory state can be restored using the reset endpoint.
+- Production login testing has a configured `AUTH_SECRET`; Playwright's local server uses a test-only signing key.
 
 ## Exit criteria
 
@@ -84,7 +86,8 @@
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Vercel serverless functions do not share a durable in-memory store | Sessions and tasks can differ between invocations or cold starts | Use a single local `pnpm run start` process in CI; treat live stateful tests as best-effort until persistent storage exists |
+| Vercel serverless functions do not share a durable in-memory store | Signed sessions verify across invocations, but registered users and task mutations can differ or disappear | Use a single local `pnpm run start` process in CI; use a shared database before relying on live task persistence |
+| Missing or inconsistent Vercel `AUTH_SECRET` values | Login cannot issue a production session, or instances reject tokens signed with another key | Configure the same high-entropy secret in every Vercel environment and redeploy |
 | Parallel test mutations can make shared task state nondeterministic | False failures and cross-test contamination | Configure `fullyParallel: false` and `workers: 1`; reset demo data before UI task/filter tests |
 | Expected-failure checks can be misunderstood as ordinary failures | Defects may be fixed unintentionally or reports misread | Keep defect IDs in titles and `test.fail()` reason strings; review expected/unexpected status explicitly |
 | Public demo credentials are shared test data | Concurrent users can alter the same workspace | Reset before tests; prefer a dedicated staging environment for repeated stateful runs |

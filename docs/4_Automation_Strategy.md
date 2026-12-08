@@ -28,7 +28,8 @@ Automate stable, repeatable, high-value journeys that protect authentication, ta
 - Anonymous API checks use a fresh request context with no cookies or authorization header.
 - `fullyParallel: false` and `workers: 1` serialize tests against the app's shared in-memory store.
 - The local Playwright web server is one `pnpm run start` process after a production build. It avoids per-invocation memory resets during the run.
-- A Vercel deployment may distribute requests across serverless instances. In-memory sessions/tasks are not durable or shared there; do not treat stateful live test results as deterministic.
+- The local Playwright server receives a test-only `AUTH_SECRET`; production deployments must configure a high-entropy secret shared by all Vercel instances.
+- Signed session tokens are verifiable across Vercel instances, but registered users and task mutations remain in-memory, instance-local data. Do not treat live stateful test results as deterministic or task data as durable.
 
 ## Defect tracking
 

@@ -9,20 +9,6 @@ export const metadata: Metadata = {
   title: 'Juntrax PSA: Task & Delivery Workspace',
   description: 'Plan deliverables, track execution, and manage priorities in one connected workspace for project-based service teams.',
   icons: {
-    icon: [
-      {
-        url: '/icon-light-32x32.png',
-        media: '(prefers-color-scheme: light)',
-      },
-      {
-        url: '/icon-dark-32x32.png',
-        media: '(prefers-color-scheme: dark)',
-      },
-      {
-        url: '/icon.svg',
-        type: 'image/svg+xml',
-      },
-    ],
     apple: '/apple-icon.png',
   },
 }

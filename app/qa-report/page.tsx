@@ -42,7 +42,7 @@ const githubDocs = 'https://github.com/AyuShetty/juntrax-qa-assessment/blob/main
 const deliveryItems: { icon: LucideIcon; title: string; value: string; detail: string; href: string; external?: boolean }[] = [
   { icon: Layers3, title: 'Live Task Workspace', value: 'tasks.ayushetty.me', detail: 'Juntrax PSA delivery workspace', href: 'https://tasks.ayushetty.me', external: true },
   { icon: FileCheck2, title: 'Manual Test Cases', value: '26 cases', detail: 'Positive, negative, boundary, UI/UX and permissions coverage', href: `${githubDocs}/2_Manual_Test_Cases.csv`, external: true },
-  { icon: Code2, title: 'Automated Checks', value: '30 checks', detail: 'Playwright E2E and API coverage across Chromium and Firefox', href: 'https://github.com/AyuShetty/juntrax-qa-assessment/tree/main/tests', external: true },
+  { icon: Code2, title: 'Automated Checks', value: '32 executions', detail: '16 Playwright E2E and API scenarios across Chromium and Firefox', href: 'https://github.com/AyuShetty/juntrax-qa-assessment/tree/main/tests', external: true },
   { icon: Gauge, title: 'Concurrency Load Script', value: 'k6 · 20 VUs', detail: 'Latency and HTTP error-rate smoke thresholds', href: 'https://github.com/AyuShetty/juntrax-qa-assessment/blob/main/performance/load-test.js', external: true },
   { icon: Clipboard, title: 'Postman Collection', value: 'v2.1', detail: 'Login, anonymous GET, authenticated CRUD and reset requests', href: `${githubDocs}/Juntrax_Tasks_API.postman_collection.json`, external: true },
   { icon: Activity, title: 'CI/CD Pipeline', value: 'GitHub Actions', detail: 'Build, install browsers, run Playwright, archive reports', href: 'https://github.com/AyuShetty/juntrax-qa-assessment/blob/main/.github/workflows/qa-pipeline.yml', external: true },
@@ -148,7 +148,7 @@ const references: { icon: LucideIcon; title: string; points: string[]; href: str
   {
     icon: ShieldAlert,
     title: 'Project Trade-Offs',
-    points: ['A single CI worker makes in-memory tests repeatable', 'Vercel instances do not provide durable shared task storage', 'Responsive BUG-004 remains a manual visual check'],
+    points: ['Sequential workers prioritize deterministic QA runs over raw suite speed', 'Manual 375px viewport review was selected over cross-OS pixel-diff snapshots', 'The k6 profile targets a 20-VU smoke baseline rather than extended stress testing'],
     href: `${githubDocs}/1_Test_Plan.md`,
     link: 'Review risks and mitigations',
   },

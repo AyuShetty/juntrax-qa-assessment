@@ -13,11 +13,24 @@ A Juntrax PSA task workspace and its companion quality-engineering assessment. T
 
 > **Assessment note:** BUG-001 through BUG-004 are intentional testbed defects, not desired production behavior. They are documented and must remain reproducible while this assessment is in use. See [Bug Reports](docs/3_Bug_Reports.md) for reproduction steps and evidence.
 
-## Project overview
+## Project Summary: Approach, Challenges & Trade-Offs
 
-The workspace demonstrates a small project-delivery flow: sign in, create and organize deliverables, update completion, filter the task list, and review live progress indicators. The QA materials exercise those user journeys through Playwright, API requests, manual scenarios, and a modest k6 load profile.
+### QA Approach
 
-The automation uses TypeScript page objects and the application’s existing `data-testid` selectors. Playwright runs serially against one local production server to reduce interference in shared in-memory test data. The four known issues are represented in the suite: BUG-001, BUG-002, and BUG-003 use expected-failure assertions, while BUG-004 is a documented responsive visual check.
+I designed a risk-based, layered quality assurance strategy centered on the core user journeys of the Juntrax PSA Task Workspace: Authentication & Access Control, Deliverable CRUD, Completion Workflows, and Multi-Criteria Search/Filtering. Manual testing combined Equivalence Partitioning (EP), Boundary Value Analysis (BVA), negative/security validation, and responsive viewport checks across 26 structured test cases, paired with defect triage in `docs/3_Bug_Reports.md`. On the automation side, I implemented a modular Playwright (TypeScript) Page Object Model (POM) framework covering UI E2E flows and REST API contract checks across Chromium and Firefox, complemented by a Postman v2.1 collection, a k6 baseline load script, and automated GitHub Actions execution.
+
+### QA Challenges Faced
+
+- **Test Data Isolation & State Determinism:** Create, edit, completion, and delete tests mutate shared deliverable records, which can introduce state pollution and false failures across sequential runs. I solved this by resetting the workspace to a clean 5-deliverable baseline (`POST /api/test/reset`) before each test suite and configuring sequential execution (`workers: 1`) so every test runs against a predictable state.
+- **Asynchronous UI Updates & Selector Stability:** Rapid search queries, multi-filter combinations, and confirmation modals can cause race conditions or stale DOM reads if assertions execute before API responses settle. I avoided hardcoded `sleep` waits by anchoring locators to explicit `data-testid` contracts and relying on Playwright's auto-retrying web-first assertions and network response synchronization.
+- **Tracking Open Defects in CI Without Masking Regressions:** Keeping active defects (`BUG-001` through `BUG-003`) reproducible for triage while maintaining a reliable CI signal required separating known issues from passing regression coverage. I wrote assertions for the *expected fixed behavior* inside Playwright's `test.fail()` blocks—keeping CI green while ensuring the pipeline flags an unexpected pass the moment a defect is patched.
+- **Cross-Browser & Mobile Viewport Verification:** Ensuring behavioral consistency across Chromium and Firefox while catching responsive layout defects on narrow mobile screens (`375x667`), where action buttons remain present in the DOM even when long unbroken titles visually overlap them (`BUG-004`).
+
+### QA Trade-Offs Made
+
+- **Sequential Worker Execution vs. Raw Suite Speed:** Given the assessment scope and shared demo account state, I prioritized deterministic state isolation (`workers: 1`, `fullyParallel: false`) over parallel worker concurrency to prevent data collisions across the 32 browser test executions.
+- **Targeted Manual Responsive Checks vs. Pixel-Diff Snapshots:** Within the delivery window, I prioritized deep functional, boundary, and REST API contract automation over maintaining cross-OS visual snapshot baselines, capturing responsive layout defects (`BUG-004`) through structured manual viewport inspection and screenshot evidence.
+- **Baseline Smoke Load Profile vs. Extended Stress Testing:** Scoped the k6 performance suite (`performance/load-test.js`) to a 20-virtual-user smoke load profile (`p(95) < 500ms`, `< 1%` failure rate) targeting the high-traffic `GET /api/tasks` endpoint rather than multi-hour soak testing.
 
 ### QA assets
 
